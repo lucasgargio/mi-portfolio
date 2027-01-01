@@ -77,10 +77,15 @@ function apply(root=document){
  const elements=root.querySelectorAll?root.querySelectorAll('[alt],[aria-label],[data-title],meta[name="description"],meta[property="og:title"],meta[property="og:description"]'):[];
  elements.forEach(el=>{if(el.closest('[data-language-picker]'))return;let saved=attrs.get(el);if(!saved){saved={};for(const a of ['alt','aria-label','data-title','content'])if(el.hasAttribute(a))saved[a]=el.getAttribute(a);attrs.set(el,saved);}for(const [a,v]of Object.entries(saved)){const next=language==='es'?v:translate(v);if(el.getAttribute(a)!==next)el.setAttribute(a,next);}});
  document.documentElement.lang=language;
- document.querySelectorAll('[data-language-picker] select').forEach(s=>s.value=language);
+ document.querySelectorAll('[data-language-picker] button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
 }
 const host=document.querySelector('.header-right');
-if(host){const label=document.createElement('label');label.className='language-picker';label.dataset.languagePicker='';label.innerHTML='<span class="language-label">Idioma / Language</span><select aria-label="Idioma / Language"><option value="es">Español</option><option value="en-GB">English (UK)</option></select>';host.append(label);label.querySelector('select').addEventListener('change',e=>{language=e.target.value;try{localStorage.setItem('portfolio-language',language);}catch(_){}apply();});}
+if(host){
+ const picker=document.createElement('div');picker.className='language-picker';picker.dataset.languagePicker='';picker.setAttribute('role','group');picker.setAttribute('aria-label','Idioma / Language');
+ picker.innerHTML="<button type=\"button\" class=\"language-flag\" data-language=\"es\" aria-label=\"Español\" title=\"Español\" aria-pressed=\"false\"><svg viewBox=\"0 0 36 36\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"#AA151B\" d=\"M0 0h36v36H0z\"/><path fill=\"#F1BF00\" d=\"M0 9h36v18H0z\"/></svg></button><button type=\"button\" class=\"language-flag\" data-language=\"en-GB\" aria-label=\"English (UK)\" title=\"English (UK)\" aria-pressed=\"false\"><svg viewBox=\"0 0 36 36\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"#012169\" d=\"M0 0h36v36H0z\"/><path stroke=\"#fff\" stroke-width=\"8\" d=\"m0 0 36 36M36 0 0 36\"/><path stroke=\"#C8102E\" stroke-width=\"3\" d=\"m0 0 36 36M36 0 0 36\"/><path stroke=\"#fff\" stroke-width=\"12\" d=\"M18 0v36M0 18h36\"/><path stroke=\"#C8102E\" stroke-width=\"7\" d=\"M18 0v36M0 18h36\"/></svg></button>";
+ host.append(picker);
+ picker.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{language=button.dataset.language;try{localStorage.setItem('portfolio-language',language);}catch(_){}apply();}));
+}
 let queued=false;
 const observer=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData')&&!queued){queued=true;queueMicrotask(()=>{queued=false;observer.disconnect();apply();observer.observe(document,{subtree:true,childList:true,characterData:true});});}});
 apply();observer.observe(document,{subtree:true,childList:true,characterData:true});
